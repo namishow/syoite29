@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>日本史：南蛮来航と織豊政権テスト</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;700&family=Noto+Sans+JP:wght@400;700&display=swap');
+        
+        body {
+            font-family: 'Noto Sans JP', sans-serif;
+            background-color: #2d3436;
+            background-image: linear-gradient(rgba(0,0,0,0.6), rgba(0,0,0,0.6)), url("https://www.transparenttextures.com/patterns/dark-wood.png");
+            min-height: 100vh;
+        }
+
+        .shippori {
+            font-family: 'Shippori Mincho', serif;
+        }
+
+        .gold-border {
+            border: 4px solid transparent;
+            border-image: linear-gradient(to bottom right, #ffd700, #b8860b) 1;
+        }
+
+        .main-card {
+            background: #fffdfa;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+        }
+
+        .option-btn {
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+            border: 2px solid #e2e8f0;
+            background: #ffffff;
+        }
+
+        .option-btn:hover {
+            transform: translateY(-3px) scale(1.01);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            border-color: #b8860b;
+            background-color: #fffaf0;
+        }
+
+        .correct { background-color: #dcfce7 !important; border-color: #22c55e !important; color: #166534; }
+        .wrong { background-color: #fee2e2 !important; border-color: #ef4444 !important; color: #991b1b; }
+
+        .progress-bar {
+            transition: width 0.5s ease;
+        }
+
+        .mon-icon {
+            opacity: 0.1;
+            position: absolute;
+            font-size: 10rem;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8 flex items-center justify-center">
+
+    <div id="app" class="w-full max-w-2xl main-card rounded-sm p-6 md:p-12 relative overflow-hidden gold-border">
+        <!-- Decoration Icons -->
+        <i class="fa-solid fa-burst mon-icon top-[-20px] right-[-20px]"></i>
+        <i class="fa-solid fa-crown mon-icon bottom-[-20px] left-[-20px]"></i>
+
+        <!-- Start Screen -->
+        <div id="start-screen" class="text-center py-10">
+            <h1 class="text-4xl md:text-5xl font-bold text-yellow-800 mb-8 shippori">
+                南蛮来航と織豊政権<br>
+                <span class="text-xl md:text-2xl text-gray-600">— 世界との邂逅、天下統一への道 —</span>
+            </h1>
+            <p class="text-gray-700 mb-10 leading-relaxed text-lg">
+                鉄砲の轟音と共に中世は終わり、<br>
+                信長、秀吉による新たな時代が幕を開ける。<br>
+                資料の全重要ポイントを制覇し、歴史の証人となれ。
+            </p>
+            <button onclick="quiz.start()" class="bg-yellow-700 hover:bg-yellow-800 text-white font-bold py-5 px-16 rounded-sm shadow-2xl transition-all active:scale-95 text-xl shippori">
+                いざ、戦場へ
+            </button>
+        </div>
+
+        <!-- Quiz Screen -->
+        <div id="quiz-screen" class="hidden">
+            <div class="mb-6">
+                <div class="flex justify-between text-sm font-bold text-gray-500 mb-2">
+                    <span class="shippori text-lg">第 <span id="q-current">1</span> 問 / 10</span>
+                    <span id="score-display">正解: 0</span>
+                </div>
+                <div class="w-full bg-gray-200 h-2 rounded-full overflow-hidden">
+                    <div id="progress" class="progress-bar bg-yellow-600 h-full w-0"></div>
+                </div>
+            </div>
+
+            <div class="mb-10">
+                <h2 id="question-text" class="text-xl md:text-2xl font-bold text-gray-800 leading-snug mb-10 shippori"></h2>
+                <div id="options" class="grid grid-cols-1 gap-4"></div>
+            </div>
+
+            <div id="feedback" class="hidden p-5 rounded-sm text-center font-bold text-lg mb-4"></div>
+        </div>
+
+        <!-- Result Screen -->
+        <div id="result-screen" class="hidden text-center py-10">
+            <h2 class="text-3xl font-bold text-yellow-900 mb-6 shippori">戦果報告</h2>
+            <div class="mb-8">
+                <div class="text-7xl font-bold text-yellow-700 mb-2" id="final-score">0 / 10</div>
+                <div class="text-gray-500 font-bold">正解数</div>
+            </div>
+            <div id="rank-card" class="p-6 bg-yellow-50 border-2 border-yellow-200 rounded-sm mb-10">
+                <p id="rank-comment" class="text-xl text-gray-800 font-bold leading-relaxed"></p>
+            </div>
+            <button onclick="location.reload()" class="bg-gray-800 text-white py-4 px-12 rounded-sm font-bold hover:bg-black transition-all shadow-lg text-lg shippori">
+                再び歴史に挑む
+            </button>
+        </div>
+    </div>
+
+    <script>
+        const quizData = [
+            { q: "1543年、種子島に漂着したポルトガル人が伝えた武器は？", o: ["鉄砲", "弓矢", "大砲", "槍"], a: 0 },
+            { q: "1549年、鹿児島に来航し、日本にキリスト教を伝えた宣教師は？", o: ["ルイス・フロイス", "ヴァリニャーノ", "フランシスコ・ザビエル", "オルガンティノ"], a: 2 },
+            { q: "織田信長が鉄砲隊を駆使して武田勝頼を破った1575年の戦いは？", o: ["桶狭間の戦い", "長篠の戦い", "姉川の戦い", "賤ヶ岳の戦い"], a: 1 },
+            { q: "信長が実施した、座の特権を廃止し市場を自由化した政策は？", o: ["撰銭令", "指出検地", "楽市・楽座", "惣無事令"], a: 2 },
+            { q: "豊臣秀吉が全国規模で行った、石高による土地調査を何という？", o: ["太閤検地", "指出検地", "地租改正", "班田収授"], a: 0 },
+            { q: "秀吉が実施した、農民から武器を没収して一揆を防いだ政策は？", o: ["海賊停止令", "刀狩", "バテレン追放令", "人身売買禁止"], a: 1 },
+            { q: "1587年、秀吉がキリスト教の布教を禁じるために出した法令は？", o: ["キリスト教禁止令", "鎖国令", "バテレン追放令", "宗門改め"], a: 2 },
+            { q: "秀吉の死後、政権の重要政務を補佐した家康ら有力大名5名を何という？", o: ["五奉行", "五大老", "御三家", "六人衆"], a: 1 },
+            { q: "秀吉による朝鮮出兵のうち、1592年からの第1回目の出兵を何という？", o: ["文禄の役", "慶長の役", "白村江の戦い", "元寇"], a: 0 },
+            { q: "秀吉が直轄地（蔵入地）とした鉱山で、世界遺産にもなった銀山は？", o: ["佐渡金山", "別子銅山", "生野銀山", "石見銀山"], a: 3 }
+        ];
+
+        // Sound System
+        const sound = {
+            ctx: null,
+            init() { this.ctx = new (window.AudioContext || window.webkitAudioContext)(); },
+            play(freq, type, dur, sweep = 0) {
+                if(!this.ctx) this.init();
+                const o = this.ctx.createOscillator();
+                const g = this.ctx.createGain();
+                o.type = type;
+                o.frequency.setValueAtTime(freq, this.ctx.currentTime);
+                if(sweep) o.frequency.exponentialRampToValueAtTime(freq + sweep, this.ctx.currentTime + dur);
+                g.gain.setValueAtTime(0.2, this.ctx.currentTime);
+                g.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + dur);
+                o.connect(g); g.connect(this.ctx.destination);
+                o.start(); o.stop(this.ctx.currentTime + dur);
+            },
+            correct() {
+                this.play(523, 'triangle', 0.15); // C5
+                setTimeout(() => this.play(784, 'triangle', 0.2), 80); // G5
+            },
+            wrong() {
+                this.play(180, 'sine', 0.5, -60); // Low drum-like sound
+            }
+        };
+
+        const quiz = {
+            idx: 0,
+            score: 0,
+            locked: false,
+
+            start() {
+                document.getElementById('start-screen').classList.add('hidden');
+                document.getElementById('quiz-screen').classList.remove('hidden');
+                this.render();
+            },
+
+            render() {
+                this.locked = false;
+                const data = quizData[this.idx];
+                document.getElementById('q-current').innerText = this.idx + 1;
+                document.getElementById('question-text').innerText = data.q;
+                document.getElementById('feedback').classList.add('hidden');
+                document.getElementById('progress').style.width = `${(this.idx / quizData.length) * 100}%`;
+                
+                const container = document.getElementById('options');
+                container.innerHTML = '';
+                data.o.forEach((txt, i) => {
+                    const b = document.createElement('button');
+                    b.className = "option-btn w-full text-left p-5 rounded-sm font-bold flex items-center";
+                    b.innerHTML = `<span class="bg-yellow-800 text-white w-6 h-6 rounded-sm flex items-center justify-center mr-4 text-xs">0${i+1}</span> ${txt}`;
+                    b.onclick = () => this.check(i, b);
+                    container.appendChild(b);
+                });
+            },
+
+            check(choice, btn) {
+                if (this.locked) return;
+                this.locked = true;
+
+                const correct = quizData[this.idx].a;
+                const fb = document.getElementById('feedback');
+                fb.classList.remove('hidden');
+
+                if (choice === correct) {
+                    this.score++;
+                    sound.correct();
+                    btn.classList.add('correct');
+                    fb.innerHTML = "✨ 正解！ その調子です。";
+                    fb.className = "p-4 rounded-sm mb-4 text-center font-bold text-green-700 bg-green-50 border border-green-200";
+                    document.getElementById('score-display').innerText = `正解: ${this.score}`;
+                } else {
+                    sound.wrong();
+                    btn.classList.add('wrong');
+                    fb.innerHTML = `❌ 不覚！ 正解は「${quizData[this.idx].o[correct]}」`;
+                    fb.className = "p-4 rounded-sm mb-4 text-center font-bold text-red-700 bg-red-50 border border-red-200";
+                }
+
+                setTimeout(() => {
+                    this.idx++;
+                    if (this.idx < quizData.length) this.render();
+                    else this.finish();
+                }, 1800);
+            },
+
+            finish() {
+                document.getElementById('quiz-screen').classList.add('hidden');
+                document.getElementById('result-screen').classList.remove('hidden');
+                document.getElementById('final-score').innerText = `${this.score} / ${quizData.length}`;
+                
+                let comment = "";
+                if (this.score === 10) comment = "【天下布武】<br>完璧です！あなたは現代の秀吉かもしれません。歴史を完全に支配しました。";
+                else if (this.score >= 8) comment = "【有力大名】<br>素晴らしい！天下統一まであと一歩です。重要語句もほぼ網羅できています。";
+                else if (this.score >= 5) comment = "【新進気鋭の武将】<br>まずまずの結果です。資料の「検地・刀狩」の意義をもう一度復習してみましょう。";
+                else comment = "【足軽の修行中】<br>ここからがスタートです！資料を読み直して、再び戦場へ挑みましょう。";
+                
+                document.getElementById('rank-comment').innerHTML = comment;
+            }
+        };
+    </script>
+</body>
+</html>
